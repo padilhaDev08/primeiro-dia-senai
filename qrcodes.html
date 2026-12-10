@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR Codes — Primeiro Dia</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root { --azul: #1F3C88; --laranja: #FF8A3D; --tinta: #1D2433; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Nunito, system-ui, sans-serif; color: var(--tinta); background: #F4F1EA; }
+    header { padding: 24px 16px; max-width: 900px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; color: var(--azul); font-weight: 900; }
+    p { margin: 0 0 10px; font-weight: 700; line-height: 1.45; }
+    button { font: inherit; font-weight: 900; background: var(--laranja); color: #fff; border: 0; border-radius: 99px; padding: 12px 22px; cursor: pointer; }
+    .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; padding: 0 16px 32px; max-width: 900px; margin: 0 auto; }
+    .cartao { background: #fff; border: 3px dashed #C9C2B4; border-radius: 18px; padding: 18px; text-align: center; break-inside: avoid; }
+    .cartao .topo { font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--laranja); }
+    .cartao h2 { margin: 4px 0 12px; font-size: 22px; font-weight: 900; }
+    .qr { display: grid; place-items: center; min-height: 200px; }
+    .qr img, .qr canvas { width: 200px !important; height: 200px !important; }
+    .cartao small { display: block; margin-top: 10px; font-weight: 800; color: #5A6378; }
+    @media print {
+      body { background: #fff; }
+      header { display: none; }
+      .grade { grid-template-columns: 1fr 1fr; padding: 0; }
+      .cartao { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>QR Codes da caça ao tesouro</h1>
+    <p>Imprima e cole cada cartão na porta do local indicado. Quando o aluno escanear com a câmera do celular, o site abre e marca a missão.</p>
+    <p>Link usado: <code id="base"></code></p>
+    <button onclick="print()">Imprimir</button>
+  </header>
+  <main class="grade" id="grade"></main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script type="module">
+    import { MISSOES } from './dados/missoes.js';
+    import { SALAS } from './dados/planta.js';
+    const base = new URL('./', location.href).href;
+    document.getElementById('base').textContent = base;
+    for (const m of MISSOES) {
+      const sala = SALAS.find((s) => s.id === m.sala);
+      const div = document.createElement('article');
+      div.className = 'cartao';
+      div.innerHTML = `<div class="topo">Primeiro Dia · Missão</div><h2></h2><div class="qr"></div><small></small>`;
+      div.querySelector('h2').textContent = m.titulo;
+      div.querySelector('small').textContent = `Colar em: ${sala ? sala.nome : m.sala} · vale ${m.pontos} pontos`;
+      document.getElementById('grade').append(div);
+      new QRCode(div.querySelector('.qr'), { text: `${base}?qr=${encodeURIComponent(m.codigo)}`, width: 400, height: 400, correctLevel: QRCode.CorrectLevel.M });
+    }
+  </script>
+</body>
+</html>

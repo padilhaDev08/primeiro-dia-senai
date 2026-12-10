@@ -1,0 +1,4 @@
+﻿# planta completa da escola: não publicar (o jogo não precisa dela)
+assets/planta-original.pdf
+node_modules/
+*.log

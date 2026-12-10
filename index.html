@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <title>Primeiro Dia — Guia 3D do SENAI</title>
+  <meta name="description" content="Explore a escola em 3D, ache qualquer sala com a ajuda do Guia e ouça os conselhos dos veteranos.">
+  <meta name="theme-color" content="#1F3C88">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231F3C88'/><path d='M32 12l14 8v24l-14 8-14-8V20z' fill='%23FF8A3D'/><path d='M32 12l14 8-14 8-14-8z' fill='%23FFC08A'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css?v=35">
+  <!-- O "?v=" muda a cada versão: assim o navegador nunca usa arquivos antigos guardados.
+       Depois de mudar qualquer .js, troque o número em todas as linhas (Ctrl+H: v=35 -> v=36). -->
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "./js/armazenamento.js": "./js/armazenamento.js?v=35",
+      "./js/boneco.js": "./js/boneco.js?v=35",
+      "./js/cena.js": "./js/cena.js?v=35",
+      "./js/controles.js": "./js/controles.js?v=35",
+      "./js/detalhes.js": "./js/detalhes.js?v=35",
+      "./js/escadas.js": "./js/escadas.js?v=35",
+      "./js/ginasio.js": "./js/ginasio.js?v=35",
+      "./js/mapa.js": "./js/mapa.js?v=35",
+      "./js/minimapa.js": "./js/minimapa.js?v=35",
+      "./js/montador.js": "./js/montador.js?v=35",
+      "./js/relevo.js": "./js/relevo.js?v=35",
+      "./js/texturas.js": "./js/texturas.js?v=35",
+      "./dados/entorno.js": "./dados/entorno.js?v=35",
+      "./dados/fotos.js": "./dados/fotos.js?v=35",
+      "./dados/missoes.js": "./dados/missoes.js?v=35",
+      "./dados/planta.js": "./dados/planta.js?v=35",
+      "./dados/veteranos.js": "./dados/veteranos.js?v=35"
+    } }
+  </script>
+</head>
+<body>
+  <canvas id="tela" aria-label="Escola em 3D"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" hidden>
+    <header class="topo">
+      <div class="local">
+        <span class="marca">Primeiro Dia</span>
+        <strong id="local-nome">Pátio</strong>
+        <small id="local-sub">Térreo</small>
+      </div>
+      <button id="minimapa-btn" class="minimapa" aria-label="Abrir mapa">
+        <canvas id="minimapa"></canvas>
+      </button>
+    </header>
+
+    <section id="rota-card" class="rota-card" hidden aria-live="polite">
+      <div class="rota-topo">
+        <span class="avatar-guia" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5" fill="#F1C27D"/><path d="M6 7.5a6 6 0 0 1 12 0z" fill="#FF8A3D"/><rect x="5" y="15" width="14" height="8" rx="3" fill="#FFD23F"/></svg>
+        </span>
+        <div class="rota-txt">
+          <small id="rota-fala">Me segue!</small>
+          <strong id="rota-destino">—</strong>
+          <span id="rota-info" class="rota-info"></span>
+        </div>
+        <button id="rota-parar" class="icone" aria-label="Parar rota">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <details class="passos">
+        <summary>Passo a passo</summary>
+        <ol id="rota-passos"></ol>
+      </details>
+      <label class="auto">
+        <input type="checkbox" id="rota-auto">
+        <span class="chave" aria-hidden="true"></span>
+        Andar sozinho atrás do Guia
+      </label>
+    </section>
+
+    <footer class="base">
+      <div id="joy" class="joy" aria-hidden="true"><div class="joy-knob"></div></div>
+      <button id="btn-para-onde" class="principal">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        Para onde?
+      </button>
+      <div class="acoes">
+        <button id="btn-acao" class="acao" hidden></button>
+        <button id="btn-missoes" class="redondo" aria-label="Missões">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 14h4v3h-4zM8 19h8v2H8z" fill="currentColor"/></svg>
+          <span id="pontos" class="selo">0</span>
+        </button>
+      </div>
+    </footer>
+    <p class="dica-teclado">WASD ou setas para andar · arraste para girar · clique no chão para ir · E para conversar</p>
+  </div>
+
+  <!-- Busca -->
+  <section id="painel-busca" class="folha" hidden role="dialog" aria-labelledby="busca-titulo">
+    <div class="folha-topo">
+      <h2 id="busca-titulo">Para onde você quer ir?</h2>
+      <button class="icone fechar" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="campo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <input id="busca" type="search" placeholder="Ex.: Sala 5, biblioteca, banheiro…" autocomplete="off" enterkeyhint="go">
+    </div>
+    <div id="atalhos" class="atalhos"></div>
+    <ul id="resultados" class="resultados"></ul>
+  </section>
+
+  <!-- Missões -->
+  <section id="painel-missoes" class="folha" hidden role="dialog" aria-labelledby="missoes-titulo">
+    <div class="folha-topo">
+      <h2 id="missoes-titulo">Caça ao tesouro</h2>
+      <button class="icone fechar" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="placar">
+      <div><small>Sua patente</small><strong id="patente">Calouro</strong></div>
+      <div class="num"><strong id="placar-pontos">0</strong><small>pontos</small></div>
+    </div>
+    <div class="barra"><span id="barra"></span></div>
+    <p class="explica">Na escola de verdade, cada um destes lugares tem um <b>QR Code colado na porta</b>. Ache, aponte a câmera do celular e a missão é marcada aqui.</p>
+    <ul id="lista-missoes" class="missoes"></ul>
+    <p class="conselhos">Conselhos ouvidos dos veteranos: <b id="conselhos">0</b></p>
+    <button id="btn-editar" class="secundario">Mudar meu boneco</button>
+    <p class="creditos">Entorno da escola: © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>
+  </section>
+
+  <!-- Conversa com NPC -->
+  <section id="dialogo" class="dialogo" hidden aria-live="polite">
+    <div class="dialogo-quem"><strong id="dlg-nome"></strong><small id="dlg-papel"></small></div>
+    <p id="dlg-texto"></p>
+    <div class="dialogo-botoes">
+      <span id="dlg-contador"></span>
+      <button id="dlg-proximo" class="principal pequeno">Próximo</button>
+    </div>
+  </section>
+
+  <!-- Chegada -->
+  <section id="chegada" class="chegada" hidden role="dialog" aria-labelledby="chegada-nome">
+    <div id="chegada-foto" class="foto"></div>
+    <div class="chegada-txt">
+      <small>Você chegou!</small>
+      <h2 id="chegada-nome"></h2>
+      <p id="chegada-sub"></p>
+      <p id="chegada-missao" class="chegada-missao" hidden></p>
+      <button id="chegada-ok" class="principal">Valeu, Guia!</button>
+    </div>
+  </section>
+
+  <!-- Boas-vindas / criar boneco -->
+  <section id="boas-vindas" class="boas-vindas" hidden>
+    <div class="bv-cartao">
+      <p class="bv-marca">Legado da turma para quem está chegando</p>
+      <h1>Primeiro Dia</h1>
+      <p class="bv-sub">Ande pela escola em 3D, peça ao Guia para te levar a qualquer sala e ouça quem já passou por aqui.</p>
+      <label class="bv-campo">Como te chamam?
+        <input id="bv-nome" maxlength="16" placeholder="Seu apelido" autocomplete="nickname">
+      </label>
+      <div class="bv-cores">
+        <div><span>Camiseta</span><div class="amostras" data-parte="camisa"></div></div>
+        <div><span>Cabelo</span><div class="amostras" data-parte="cabelo"></div></div>
+        <div><span>Pele</span><div class="amostras" data-parte="pele"></div></div>
+      </div>
+      <button id="bv-entrar" class="principal grande">Entrar na escola</button>
+    </div>
+  </section>
+
+  <div id="carregando" class="carregando"><div class="pulo"></div><p>Montando a escola…</p></div>
+  <div id="erro" class="carregando" hidden><p id="erro-txt">Não deu para abrir o 3D neste aparelho.</p></div>
+  <div id="fade" class="fade"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/main.js?v=35"></script>
+</body>
+</html>
